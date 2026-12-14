@@ -1,0 +1,12 @@
+method,fisher_discriminant_ratio,silhouette_score,davies_bouldin_index
+raw,0.0018,0.0137,12.0411
+clahe,0.0018,0.0041,7.5992
+ben_graham,0.002,0.0124,11.4011
+hist_eq,0.0017,-0.0089,12.6399
+green_channel,0.0017,0.0062,10.0461
+agcwd,0.0015,0.0206,10.8897
+homomorphic,0.0006,-0.0018,50.6698
+lab_norm,0.0018,0.0129,9.3227
+unsharp_mask,0.0018,0.0104,9.4333
+frangi,0.002,-0.0032,31.0541
+circular_crop,0.0018,0.0135,11.835

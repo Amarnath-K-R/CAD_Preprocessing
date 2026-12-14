@@ -1,0 +1,35 @@
+# Patient data and images (never commit)
+Data/
+data/
+*.jpg
+*.jpeg
+*.JPG
+*.tif
+*.tiff
+*.dcm
+metadata*.csv
+
+# Derived data
+preprocessed/
+*.npz
+*.npy
+
+# Model weights
+checkpoints/
+*.pt
+*.pth
+
+# Script outputs (the released aggregated tables live in tables/)
+results/
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db

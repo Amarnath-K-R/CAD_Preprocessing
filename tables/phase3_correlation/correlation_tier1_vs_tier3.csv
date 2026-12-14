@@ -1,0 +1,7 @@
+tier1_metric,spearman_rho,p_value,significant,n_methods
+psnr_vs_raw,0.6182,0.0426,True,11
+ssim_vs_raw,0.5545,0.0767,False,11
+edge_density,0.2455,0.4669,False,11
+entropy,0.1273,0.7092,False,11
+michelson_contrast,-0.4972,0.1197,False,11
+brisque,-0.7091,0.0146,True,11

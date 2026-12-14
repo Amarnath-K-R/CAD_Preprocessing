@@ -1,0 +1,23 @@
+# Exact versions from the environment that produced the published results.
+# Only packages imported by src/ and scripts/ are listed (transitive dependencies are resolved by pip).
+# Python 3.10.9 (64 bit), Windows 11. PyTorch build with CUDA 12.4 and cuDNN 9.1.
+# PyTorch CUDA wheels come from the PyTorch index:
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+torch==2.5.1+cu124
+torchvision==0.20.1+cu124
+timm==1.0.26
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3
+scikit-learn==1.7.2
+scikit-image==0.25.2
+opencv-python==4.13.0.92
+albumentations==2.0.8
+xgboost==3.2.0
+umap-learn==0.5.12
+brisque==0.2.0
+matplotlib==3.10.9
+seaborn==0.13.2
+tqdm==4.67.3
+joblib==1.5.3

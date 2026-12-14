@@ -1,0 +1,10 @@
+metric,spearman_rho,p_value,significant,n_methods,tier
+psnr_vs_raw,0.6182,0.0426,True,11,tier1
+ssim_vs_raw,0.5545,0.0767,False,11,tier1
+edge_density,0.2455,0.4669,False,11,tier1
+entropy,0.1273,0.7092,False,11,tier1
+michelson_contrast,-0.4972,0.1197,False,11,tier1
+brisque,-0.7091,0.0146,True,11,tier1
+silhouette_score,0.4455,0.1697,False,11,tier2
+fisher_discriminant_ratio,0.3091,0.355,False,11,tier2
+davies_bouldin_index,-0.4818,0.1334,False,11,tier2

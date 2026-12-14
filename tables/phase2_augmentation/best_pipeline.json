@@ -1,0 +1,6 @@
+{
+  "preprocess_method": "raw",
+  "augmentation": "cutmix",
+  "model": "resnet50",
+  "mean_auroc": 0.6704
+}

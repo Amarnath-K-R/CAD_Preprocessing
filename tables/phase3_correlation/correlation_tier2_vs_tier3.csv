@@ -1,0 +1,4 @@
+tier2_metric,spearman_rho,p_value,significant,n_methods
+silhouette_score,0.4455,0.1697,False,11
+fisher_discriminant_ratio,0.3091,0.355,False,11
+davies_bouldin_index,-0.4818,0.1334,False,11
