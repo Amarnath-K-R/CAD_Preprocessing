@@ -1,6 +1,6 @@
 # Manifest
 
-Every file in this repository (111 files) and its purpose.
+Every file in this repository (118 files) and its purpose.
 
 ## (root)
 
@@ -29,12 +29,17 @@ Every file in this repository (111 files) and its purpose.
 
 | File | Purpose |
 |---|---|
-| `app.py` | Streamlit demo of the 11 methods on a public image. Runs `src/` code. |
-| `requirements.txt` | Pinned packages for the demo only (CPU torch, headless OpenCV). |
-| `README.md` | What the demo shows, how to run it, how to deploy it. |
-| `IMAGE_CREDIT.md` | Source and licence of the demo image (placeholders). |
-
-`app/demo_image.jpg` is not yet in the repository. It is listed here once it is added.
+| `app.py` | Streamlit reviewer demo with three pages: preprocessing viewer, image quality, convergence. |
+| `demo_core.py` | Shared code of the demo. Calls `src/preprocessing.py` and `src/utils/metrics.py`; reimplements nothing. |
+| `make_static_grid.py` | Writes `static_grid.png` with the same code as the app. |
+| `static_grid.png` | Static grid of all 11 methods on the demo image, for when the online app is asleep. |
+| `demo_image.jpg` | Public fundus image (Mikael Häggström, Wikimedia Commons, CC0 1.0). Not from the study cohort. |
+| `IMAGE_CREDIT.md` | Source, author and licence of the demo image. |
+| `tables/convergence_summary_phase1.csv` | Phase 1 convergence: best epoch, epochs run and run time per method and model. |
+| `tables/convergence_summary_phase2.csv` | Phase 2 convergence: best epoch, epochs run and run time per method, augmentation and model. |
+| `requirements.txt` | Pinned packages for the demo only (CPU torch, headless OpenCV, BRISQUE). |
+| `packages.txt` | System package for Streamlit Community Cloud (C compiler for `libsvm-official`). |
+| `README.md` | What the demo shows, how to run it, and the image credit. |
 
 ## src
 

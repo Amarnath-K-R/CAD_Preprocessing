@@ -120,7 +120,9 @@ Phases 2 to 4 need the outputs of Phase 1. Phase 4 needs the Phase 1 checkpoints
 
 ## Interactive demo
 
-A small web app shows the 11 preprocessing methods on one public fundus image. It runs the code in `src/` and shows the parameters, PSNR and SSIM against Raw, and Shannon entropy for each method. No data from the study cohort is shown.
+A small web app for reviewers runs the code in `src/` on one public fundus image. It has three pages. The preprocessing viewer shows each of the 11 methods next to the original, with its parameters, and a grid of all 11. The image quality page computes BRISQUE, PSNR, SSIM and entropy for each method. The convergence page shows the training convergence tables of Phase 1 and Phase 2, with a download button. No data from the study cohort is shown.
+
+A static grid of all 11 methods is in `app/static_grid.png`, for when the online app is asleep.
 
 Link: [APP LINK TO BE ADDED]
 

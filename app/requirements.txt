@@ -1,9 +1,10 @@
-# Dependencies of the Streamlit demo only (app/app.py).
+# Dependencies of the reviewer demo only (app/app.py). CPU only.
 # Streamlit Community Cloud reads this file because it sits next to app/app.py.
 # The repository's main requirements.txt (GPU build) is for the full benchmark.
 #
-# torch is needed only because src/config.py imports it to choose the device.
-# The CPU build is used here. It is much smaller than the default build.
+# torch: no method or metric uses it. It is installed only because
+# src/config.py imports torch to choose the training device, and the app
+# imports src/preprocessing.py, which imports src/config.py. CPU build.
 --extra-index-url https://download.pytorch.org/whl/cpu
 
 streamlit==1.65.0
@@ -13,7 +14,12 @@ pillow==12.3.0
 opencv-python-headless==4.13.0.92
 scikit-image==0.25.2
 scikit-learn==1.7.2
+scipy==1.15.3
+requests==2.33.1
 torch==2.5.1+cpu
 
-# Not included: brisque. It needs libsvm and the full opencv-python build.
-# The app does not show BRISQUE (see the comment in app/app.py).
+# BRISQUE (used by src/utils/metrics.py). libsvm-official has no prebuilt
+# wheels and is compiled at install time, which needs a C compiler
+# (see app/packages.txt).
+brisque==0.2.0
+libsvm-official==3.37.0

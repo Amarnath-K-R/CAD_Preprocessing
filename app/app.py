@@ -1,342 +1,253 @@
-"""Streamlit demo of the 11 preprocessing methods of the CAD fundus benchmark.
+"""Reviewer demo of the CAD fundus benchmark.
 
-The app runs the repository's own code: every output image comes from
-src/preprocessing.py (get_preprocessing_fn, and get_lab_norm_fn for LAB Norm.)
-and every metric comes from src/utils/metrics.py (compute_image_quality_metrics).
-Nothing is reimplemented here. The only image shown is a fixed public demo
-image (app/demo_image.jpg). There is no upload and no cohort data.
+Pages:
+    1. Preprocessing viewer: one method next to the original, and a grid of all 11.
+    2. Image quality: BRISQUE, PSNR, SSIM and entropy of each method, computed live.
+    3. Convergence: training convergence tables of Phase 1 and Phase 2.
 
-Run locally from the repository root:
+Images come from src/preprocessing.py and metrics from src/utils/metrics.py
+(through app/demo_core.py). The only image is the public demo image
+app/demo_image.jpg. There is no upload and no data from the study cohort.
+
+Run from the repository root:
     streamlit run app/app.py
 """
 
 import inspect
 import math
-import sys
 from pathlib import Path
 
-import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-APP_DIR = Path(__file__).resolve().parent
-REPO_ROOT = APP_DIR.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+import demo_core as core
 
-# Repository code. Note: src/config.py imports torch (to choose the device for
-# training), so torch is a dependency of this app even though no model is used.
-from src import preprocessing as prep  # noqa: E402
-from src.config import IMAGE_SIZE, PREPROCESS_PARAMS  # noqa: E402
-
-# compute_image_quality_metrics also computes BRISQUE, edge density and
-# Michelson contrast. The app shows only PSNR vs Raw, SSIM vs Raw and Shannon
-# entropy. BRISQUE is skipped on purpose: the "brisque" package needs
-# libsvm and the full opencv-python build, which conflicts with
-# opencv-python-headless on Streamlit Community Cloud. It is therefore not in
-# app/requirements.txt. When it is missing, src/utils/metrics.py catches the
-# import error and returns NaN for BRISQUE, and the other metrics are unaffected.
-from src.utils.metrics import compute_image_quality_metrics  # noqa: E402
-
-# ---------------------------------------------------------------------------
-# Settings
-# ---------------------------------------------------------------------------
-
-# The fixed demo image. Replace the file, not this path. See app/IMAGE_CREDIT.md.
-DEMO_IMAGE_PATH = APP_DIR / "demo_image.jpg"
-CREDIT_PATH = APP_DIR / "IMAGE_CREDIT.md"
-
-# The demo image is reduced to at most this many pixels on its long side
-# before any method runs. Every method then resizes to IMAGE_SIZE (512 x 512).
-MAX_SIDE = 1024
-
-# Same order and labels as Table 1 of the paper.
-METHODS = [
-    ("raw", "Raw"),
-    ("clahe", "CLAHE"),
-    ("hist_eq", "Hist. Eq."),
-    ("unsharp_mask", "Unsharp Mask"),
-    ("agcwd", "AGCWD"),
-    ("green_channel", "Green Channel"),
-    ("lab_norm", "LAB Norm."),
-    ("ben_graham", "Ben Graham"),
-    ("circular_crop", "Circular Crop"),
-    ("frangi", "Frangi"),
-    ("homomorphic", "Homomorphic"),
-]
-LABEL = dict(METHODS)
-KEYS = [k for k, _ in METHODS]
-
-# The function in src/preprocessing.py that does the work for each method.
-# Used only to show its source code.
-SOURCE_FN = {
-    "raw": prep.apply_raw,
-    "clahe": prep.apply_clahe,
-    "hist_eq": prep.apply_histogram_equalization,
-    "unsharp_mask": prep.apply_unsharp_mask,
-    "agcwd": prep.apply_agcwd,
-    "green_channel": prep.apply_green_channel,
-    "lab_norm": prep.apply_lab_normalization,
-    "ben_graham": prep.apply_ben_graham,
-    "circular_crop": prep.apply_circular_crop,
-    "frangi": prep.apply_frangi,
-    "homomorphic": prep.apply_homomorphic_filter,
+TABLE_DIR = core.APP_DIR / "tables"
+CONVERGENCE_FILES = {
+    "Phase 1": TABLE_DIR / "convergence_summary_phase1.csv",
+    "Phase 2": TABLE_DIR / "convergence_summary_phase2.csv",
 }
 
-# Constants that are written inside the function body rather than in
-# PREPROCESS_PARAMS. Each line restates src/preprocessing.py; the full source
-# is shown under each method.
-FIXED_IN_CODE = {
-    "raw": "Resize to 512 x 512 px only.",
-    "clahe": "Applied to the L channel of LAB.",
-    "hist_eq": "Global equalisation of the Y channel of YCrCb.",
-    "unsharp_mask": "Output = (1 + amount) x image - amount x Gaussian blur(sigma).",
-    "agcwd": "Weighting exponent 0.5. Output is greyscale.",
-    "green_channel": "Green channel copied to all three channels.",
-    "lab_norm": "Each of L, a and b is scaled to the target mean and SD.",
-    "ben_graham": "Output = image - Gaussian blur(sigma) + scale.",
-    "circular_crop": ("Grey threshold 15, closing with a 20 x 20 kernel, "
-                      "largest contour as mask, crop to its bounding box, resize to 512 x 512."),
-    "frangi": ("Run on the grey image. Sigmas = range(1, 11, 2) = 1, 3, 5, 7, 9. "
-               "beta = beta1, gamma = beta2 in skimage.filters.frangi. Min-max scaled to 0 to 255."),
-    "homomorphic": ("Gaussian high-pass on the log image in the Fourier domain. "
-                    "Cutoff in frequency samples of the 512 x 512 grid. Output is greyscale."),
-}
-
-INTRO = ("Preprocessing methods used in the CAD fundus benchmark. "
-         "Demonstration on a public fundus image. "
-         "No data from the study cohort is shown.")
-
-# ---------------------------------------------------------------------------
-# Processing (cached)
-# ---------------------------------------------------------------------------
-
-
-def _lab_stats_from_image(image_512: np.ndarray):
-    """Per channel LAB mean and SD of the demo image itself.
-
-    The study used target statistics from preprocessed/lab_norm_stats.npz,
-    which was computed from the cohort images. Those values are not part of
-    this repository and are not used here. With the image's own statistics the
-    transform maps each channel onto itself, so the output is close to Raw.
-    """
-    lab = cv2.cvtColor(image_512, cv2.COLOR_BGR2LAB).astype(np.float32)
-    flat = lab.reshape(-1, 3)
-    return flat.mean(axis=0), flat.std(axis=0)
-
-
-@st.cache_data(show_spinner="Running the 11 preprocessing methods from src/preprocessing.py ...")
-def run_all_methods(image_path: str, mtime: float):
-    """Load the demo image, run every method and compute the metrics.
-
-    mtime is part of the cache key, so replacing the image refreshes the cache.
-    """
-    bgr = cv2.imread(image_path, cv2.IMREAD_COLOR)
-    if bgr is None:
-        raise ValueError("The demo image could not be read as an image.")
-    h0, w0 = bgr.shape[:2]
-    factor = min(1.0, MAX_SIDE / max(h0, w0))
-    if factor < 1.0:
-        bgr = cv2.resize(bgr, (round(w0 * factor), round(h0 * factor)),
-                         interpolation=cv2.INTER_AREA)
-    h1, w1 = bgr.shape[:2]
-
-    # Reference for PSNR and SSIM. As in scripts/phase1_preprocessing/
-    # 02_tier1_image_metrics.py, the raw image is resized to the processed size.
-    raw = prep.get_preprocessing_fn("raw")(bgr)
-
-    lab_mean, lab_std = _lab_stats_from_image(raw)
-
-    outputs, metrics = {}, {}
-    for key in KEYS:
-        if key == "lab_norm":
-            # get_preprocessing_fn("lab_norm") is only a placeholder that needs
-            # injected statistics, so the repository's get_lab_norm_fn is used.
-            fn = prep.get_lab_norm_fn(lab_mean, lab_std)
-        else:
-            fn = prep.get_preprocessing_fn(key)
-        out = fn(bgr)
-        m = compute_image_quality_metrics(raw, out)
-        outputs[key] = cv2.cvtColor(out, cv2.COLOR_BGR2RGB)
-        metrics[key] = {"psnr": m["psnr_vs_raw"], "ssim": m["ssim_vs_raw"],
-                        "entropy": m["entropy"]}
-
-    return {
-        "original_size": (w0, h0),
-        "demo_size": (w1, h1),
-        "outputs": outputs,
-        "metrics": metrics,
-        "lab_stats": (lab_mean.tolist(), lab_std.tolist()),
-    }
+st.set_page_config(page_title="CAD fundus benchmark: reviewer demo", layout="wide")
 
 
 # ---------------------------------------------------------------------------
-# Display helpers
+# Helpers
 # ---------------------------------------------------------------------------
 
-
-def fmt_psnr(v: float, unit: bool = True) -> str:
-    # Raw against itself has zero error, so PSNR is infinite (Raw is the reference).
-    if v is None or (isinstance(v, float) and math.isnan(v)):
-        return "n/a"
-    if math.isinf(v):
-        return "inf"
-    return f"{v:.2f} dB" if unit else f"{v:.2f}"
-
-
-def params_text(key: str, lab_stats) -> str:
-    if key == "lab_norm":
-        mean, std = lab_stats
-        return ("target mean (L, a, b) = " + ", ".join(f"{x:.1f}" for x in mean)
-                + "; target SD = " + ", ".join(f"{x:.1f}" for x in std)
-                + " (statistics computed from the demo image)")
-    p = PREPROCESS_PARAMS.get(key, {})
-    if not p:
-        return "none in src/config.py"
-    return ", ".join(f"{k} = {v}" for k, v in p.items())
-
-
-def method_panel(key: str, result: dict) -> None:
-    m = result["metrics"][key]
-    st.markdown(f"**{LABEL[key]}** (`{key}`)")
-    st.markdown(f"Parameters: {params_text(key, result['lab_stats'])}")
-    st.caption(FIXED_IN_CODE[key])
-    c1, c2, c3 = st.columns(3)
-    c1.metric("PSNR vs Raw", fmt_psnr(m["psnr"]),
-              help="Infinite for Raw, which is the reference." if math.isinf(m["psnr"]) else None)
-    c2.metric("SSIM vs Raw", f"{m['ssim']:.3f}")
-    c3.metric("Shannon entropy", f"{m['entropy']:.2f} bits")
-    with st.expander(f"Source code: src/preprocessing.py, {SOURCE_FN[key].__name__}()"):
-        st.code(inspect.getsource(SOURCE_FN[key]), language="python")
-
-
-def read_credit() -> str:
-    if CREDIT_PATH.exists():
-        return CREDIT_PATH.read_text(encoding="utf-8")
+def credit_text() -> str:
+    if core.CREDIT_PATH.exists():
+        return core.CREDIT_PATH.read_text(encoding="utf-8")
     return "Image credit file app/IMAGE_CREDIT.md is missing."
 
 
 def footer() -> None:
     st.divider()
     st.markdown("**Demo image credit**")
-    st.markdown(read_credit())
+    st.markdown(credit_text())
+
+
+def fmt(v, digits: int) -> str:
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "n/a"
+    if isinstance(v, float) and math.isinf(v):
+        return "inf"
+    return f"{v:.{digits}f}"
+
+
+@st.cache_data(show_spinner="Loading the demo image ...")
+def load_image(path: str, mtime: float):
+    bgr, size = core.load_demo_image(Path(path))
+    return bgr, size
+
+
+@st.cache_data(show_spinner="Running the 11 methods from src/preprocessing.py ...")
+def processed(path: str, mtime: float):
+    bgr, _ = core.load_demo_image(Path(path))
+    return core.run_all(bgr, with_metrics=False)
+
+
+@st.cache_data(show_spinner="Computing BRISQUE, PSNR, SSIM and entropy for 11 methods ...")
+def quality(path: str, mtime: float):
+    bgr, _ = core.load_demo_image(Path(path))
+    return core.run_all(bgr, with_metrics=True)
 
 
 # ---------------------------------------------------------------------------
-# Page
+# Demo image check (all pages)
 # ---------------------------------------------------------------------------
 
-st.set_page_config(page_title="CAD fundus benchmark: preprocessing demo", layout="wide")
-st.title("Preprocessing methods: interactive demo")
-st.markdown(INTRO)
-
-if not DEMO_IMAGE_PATH.is_file():
-    # Show a repository relative path only, never a local absolute path.
-    st.error(
-        "The demo image is missing. Expected file: app/demo_image.jpg. "
-        "Add a public fundus image with a known licence under that name, "
-        "and fill in app/IMAGE_CREDIT.md."
-    )
+if not core.DEMO_IMAGE_PATH.is_file():
+    st.title("CAD fundus benchmark: reviewer demo")
+    # Repository relative path only, never a local absolute path.
+    st.error("The demo image is missing. Expected file: app/demo_image.jpg.")
     footer()
     st.stop()
 
+IMG = str(core.DEMO_IMAGE_PATH)
+MTIME = core.DEMO_IMAGE_PATH.stat().st_mtime
 try:
-    result = run_all_methods(str(DEMO_IMAGE_PATH), DEMO_IMAGE_PATH.stat().st_mtime)
+    BGR, ORIG_SIZE = load_image(IMG, MTIME)
 except ValueError as exc:
     st.error(f"app/demo_image.jpg could not be processed: {exc}")
-    footer()
     st.stop()
 
-w0, h0 = result["original_size"]
-w1, h1 = result["demo_size"]
-resize_note = (f"reduced from {w0} x {h0} px to {w1} x {h1} px"
-               if (w0, h0) != (w1, h1) else f"kept at {w0} x {h0} px")
-st.caption(
-    f"The demo image is first resized to at most {MAX_SIDE} px on its long side "
-    f"(here {resize_note}). Each method then resizes it to "
-    f"{IMAGE_SIZE[0]} x {IMAGE_SIZE[1]} px, the size used in the benchmark "
-    "(IMAGE_SIZE in src/config.py). As in the benchmark, this resize does not "
-    "keep the aspect ratio. PSNR and SSIM are computed on greyscale "
-    "images against Raw, with compute_image_quality_metrics() from src/utils/metrics.py."
-)
 
-# 1. Grid of all methods ----------------------------------------------------
-st.header("All 11 methods")
-N_COLS = 4
-for row_start in range(0, len(KEYS), N_COLS):
-    cols = st.columns(N_COLS)
-    for col, key in zip(cols, KEYS[row_start:row_start + N_COLS]):
-        with col:
-            st.image(result["outputs"][key], caption=LABEL[key], width="stretch")
-st.info("LAB Norm.: statistics computed from the demo image. In the study the "
-        "target statistics came from the cohort and are not released. With the "
-        "image's own statistics the output is close to Raw.")
-st.info("Frangi and Homomorphic: the output is almost black. This is what the code "
-        "produces. Both methods scale the result by its minimum and maximum, and a "
-        "few extreme pixels set that range. Images processed for the study look the same.")
+# ---------------------------------------------------------------------------
+# Page 1: preprocessing viewer
+# ---------------------------------------------------------------------------
 
-# 2. Compare two methods -----------------------------------------------------
-st.header("Compare two methods")
-c_left, c_right, c_mode = st.columns([1, 1, 1])
-left = c_left.selectbox("Left (A)", KEYS, index=KEYS.index("raw"),
-                        format_func=LABEL.get)
-right = c_right.selectbox("Right (B)", KEYS, index=KEYS.index("clahe"),
-                          format_func=LABEL.get)
-mode = c_mode.radio("View", ["Side by side", "Blend", "Wipe"], horizontal=True)
-if st.checkbox("Swap A and B"):
-    left, right = right, left
+def page_viewer() -> None:
+    st.title("Preprocessing viewer")
+    st.markdown("What each of the 11 preprocessing methods does to one public fundus image. "
+                "No data from the study cohort is shown.")
+    res = processed(IMG, MTIME)
+    w0, h0 = ORIG_SIZE
+    h1, w1 = BGR.shape[:2]
 
-img_a = result["outputs"][left]
-img_b = result["outputs"][right]
+    tab_one, tab_grid = st.tabs(["Single method", "Grid of all 11"])
 
-if mode == "Side by side":
-    ca, cb = st.columns(2)
-    ca.image(img_a, caption=f"A: {LABEL[left]}", width="stretch")
-    cb.image(img_b, caption=f"B: {LABEL[right]}", width="stretch")
-elif mode == "Blend":
-    alpha = st.slider("Weight of B (0 = only A, 100 = only B)", 0, 100, 50)
-    a = alpha / 100.0
-    blend = (img_a.astype(np.float32) * (1 - a) + img_b.astype(np.float32) * a)
-    st.image(np.clip(blend, 0, 255).astype(np.uint8),
-             caption=f"{100 - alpha}% {LABEL[left]} + {alpha}% {LABEL[right]}",
-             width=IMAGE_SIZE[0])
-else:
-    pos = st.slider("Wipe position (% of width showing A from the left)", 0, 100, 50)
-    x = int(round(img_a.shape[1] * pos / 100))
-    wipe = img_b.copy()
-    wipe[:, :x] = img_a[:, :x]
-    if 0 < x < wipe.shape[1]:
-        wipe[:, max(x - 1, 0):x + 1] = (255, 255, 255)
-    st.image(wipe, caption=f"Left of the line: {LABEL[left]}. Right of the line: {LABEL[right]}.",
-             width=IMAGE_SIZE[0])
+    with tab_one:
+        key = st.selectbox("Method", core.KEYS, index=core.KEYS.index("clahe"),
+                           format_func=core.LABEL.get)
+        c1, c2 = st.columns(2)
+        c1.image(BGR[:, :, ::-1], caption=f"Original demo image ({w0} x {h0} px)",
+                 width="stretch")
+        c2.image(res["outputs"][key],
+                 caption=f"{core.LABEL[key]} ({core.IMAGE_SIZE[0]} x {core.IMAGE_SIZE[1]} px)",
+                 width="stretch")
+        st.subheader("Parameters used")
+        st.markdown(f"**From src/config.py:** {core.params_text(key, res['lab_stats'])}")
+        st.markdown(f"**Fixed in the code:** {core.FIXED_IN_CODE[key]}")
+        fn = core.SOURCE_FN[key]
+        with st.expander(f"Source code: src/preprocessing.py, {fn.__name__}()"):
+            st.code(inspect.getsource(fn), language="python")
+        if key == "lab_norm":
+            st.info("LAB Norm.: the target statistics used in the study came from the cohort "
+                    "and are not released. The demo uses the image's own statistics, so the "
+                    "output is close to Raw.")
+        if key in ("frangi", "homomorphic"):
+            st.info("The output is almost black. This is what the code produces. The result is "
+                    "scaled by its minimum and maximum, and a few extreme pixels set that range. "
+                    "Images processed for the study look the same.")
 
-pa, pb = st.columns(2)
-with pa:
-    method_panel(left, result)
-with pb:
-    method_panel(right, result)
+    with tab_grid:
+        n_cols = 4
+        for start in range(0, len(core.KEYS), n_cols):
+            cols = st.columns(n_cols)
+            for col, key in zip(cols, core.KEYS[start:start + n_cols]):
+                col.image(res["outputs"][key], caption=core.LABEL[key], width="stretch")
+        st.caption("A static copy of this grid is in app/static_grid.png.")
 
-# 3. Table of parameters and metrics -----------------------------------------
-st.header("Parameters and metrics for all methods")
-rows = []
-for key in KEYS:
-    m = result["metrics"][key]
-    rows.append({
-        "Method": LABEL[key],
-        "Parameters (src/config.py)": params_text(key, result["lab_stats"]),
-        "PSNR vs Raw (dB)": fmt_psnr(m["psnr"], unit=False),
-        "SSIM vs Raw": f"{m['ssim']:.3f}",
-        "Entropy (bits)": f"{m['entropy']:.2f}",
-    })
-# st.table shows every row and the full parameter text, with no scrolling.
-st.table(pd.DataFrame(rows).set_index("Method"))
-st.caption("Values are for this demo image only. They are not the study results. "
-           "PSNR is infinite for Raw because Raw is the reference.")
+    st.caption(
+        f"The demo image is first reduced to at most {core.MAX_SIDE} px on its long side "
+        f"(here {w1} x {h1} px). Each method then resizes it to "
+        f"{core.IMAGE_SIZE[0]} x {core.IMAGE_SIZE[1]} px, as in the benchmark "
+        "(IMAGE_SIZE in src/config.py).")
+    footer()
 
-with st.expander("Source code of each method (src/preprocessing.py)"):
-    for key in KEYS:
-        st.markdown(f"**{LABEL[key]}**: {FIXED_IN_CODE[key]}")
-        st.code(inspect.getsource(SOURCE_FN[key]), language="python")
 
-footer()
+# ---------------------------------------------------------------------------
+# Page 2: image quality
+# ---------------------------------------------------------------------------
+
+def page_quality() -> None:
+    st.title("Image quality of each method")
+    st.markdown("Computed live on the demo image with compute_image_quality_metrics() from "
+                "src/utils/metrics.py, the function used for the image quality analysis of "
+                "the study. Values are for this one image. They are not the study results.")
+    if not core.brisque_available():
+        st.warning("The brisque package is not installed, so BRISQUE is shown as n/a.")
+    res = quality(IMG, MTIME)
+    rows = []
+    for key in core.KEYS:
+        m = res["metrics"][key]
+        rows.append({
+            "Method": core.LABEL[key],
+            "BRISQUE": fmt(m["brisque"], 2),
+            "PSNR vs Raw (dB)": fmt(m["psnr_vs_raw"], 2),
+            "SSIM vs Raw": fmt(m["ssim_vs_raw"], 3),
+            "Entropy (bits)": fmt(m["entropy"], 2),
+        })
+    df = pd.DataFrame(rows).set_index("Method")
+    st.table(df)
+    st.download_button("Download this table (CSV)", df.to_csv().encode("utf-8"),
+                       file_name="demo_image_quality.csv", mime="text/csv")
+    st.markdown(
+        "- **BRISQUE**: no-reference quality score of the processed colour image "
+        "(brisque package). Lower means fewer natural image distortions.\n"
+        "- **PSNR vs Raw**: greyscale, data range 255. Infinite for Raw, which is the reference.\n"
+        "- **SSIM vs Raw**: greyscale, data range of the Raw image.\n"
+        "- **Entropy**: Shannon entropy of the greyscale processed image, in bits.\n\n"
+        "Raw is the demo image resized to 512 x 512 px, as in "
+        "scripts/phase1_preprocessing/02_tier1_image_metrics.py.")
+    footer()
+
+
+# ---------------------------------------------------------------------------
+# Page 3: convergence
+# ---------------------------------------------------------------------------
+
+PHASE_NOTES = {
+    "Phase 1": (
+        "One row per preprocessing method and model (5 folds), and one pooled row per "
+        "method over the three models (15 runs). Source: the Phase 1 training log, which "
+        "covers all 165 deep learning runs.\n\n"
+        "- **best_epoch**: epoch with the highest validation AUROC. n_best_epoch counts the "
+        "runs with a valid best epoch. In 5 EfficientNet-B3 runs the validation AUROC never "
+        "rose above 0, and these runs are left out of best_epoch only.\n"
+        "- **epochs_run**: epochs trained before early stopping (patience 7, at most 50).\n"
+        "- **run_time_s**: training and test time of the run, in seconds, from the log.\n"
+        "- **mean_epoch_s_after_first**: mean seconds per epoch, first epoch left out.\n"
+        "- **_mean** and **_sd**: mean and standard deviation (n - 1) over the runs."),
+    "Phase 2": (
+        "One row per preprocessing method, augmentation and model (5 folds), and one pooled "
+        "row per method and augmentation over the three models (15 runs). Source: the Phase 2 "
+        "results table (all 450 runs). Epoch logs survive only for 88 CLAHE runs "
+        "(n_with_epoch_log).\n\n"
+        "- **best_epoch**: epoch with the highest validation AUROC, from the results table.\n"
+        "- **epochs_run_rule**: best_epoch + 7, at most 50. This is the early stopping rule. It "
+        "matches the logged epoch count in every run that has a log.\n"
+        "- **run_time_s**: run time from the results table. Rows under 60 s only reloaded saved "
+        "weights and scored the test set, so they are left out. n_training_time counts the "
+        "runs that remain.\n"
+        "- **_mean** and **_sd**: mean and standard deviation (n - 1) over the runs."),
+}
+
+
+def page_convergence() -> None:
+    st.title("Training convergence")
+    st.markdown("How many epochs the deep learning models trained, and when they reached "
+                "their best validation AUROC. ResNet50, EfficientNet-B3 and ViT-B16, "
+                "patient level 5-fold cross validation.")
+    for phase, path in CONVERGENCE_FILES.items():
+        st.header(phase)
+        if not path.is_file():
+            st.error(f"Table missing: app/tables/{path.name}")
+            continue
+        df = pd.read_csv(path)
+        view = df
+        if phase == "Phase 2":
+            c1, c2 = st.columns(2)
+            methods = sorted(df.preprocess_method.unique())
+            augs = sorted(df.augmentation.unique())
+            pick_m = c1.multiselect("Preprocessing method", methods, default=methods)
+            pick_a = c2.multiselect("Augmentation", augs, default=augs)
+            view = df[df.preprocess_method.isin(pick_m) & df.augmentation.isin(pick_a)]
+        st.dataframe(view, hide_index=True, width="stretch")
+        st.download_button(f"Download {phase} table (CSV)", path.read_bytes(),
+                           file_name=path.name, mime="text/csv", key=f"dl_{phase}")
+        st.markdown(PHASE_NOTES[phase])
+
+
+# ---------------------------------------------------------------------------
+# Navigation
+# ---------------------------------------------------------------------------
+
+nav = st.navigation([
+    st.Page(page_viewer, title="Preprocessing viewer", url_path="viewer", default=True),
+    st.Page(page_quality, title="Image quality", url_path="quality"),
+    st.Page(page_convergence, title="Convergence", url_path="convergence"),
+])
+nav.run()
