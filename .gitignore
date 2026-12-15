@@ -8,6 +8,8 @@ data/
 *.tiff
 *.dcm
 metadata*.csv
+# Exception: the public demo image of the Streamlit app (source and licence in app/IMAGE_CREDIT.md)
+!app/demo_image.jpg
 
 # Derived data
 preprocessed/

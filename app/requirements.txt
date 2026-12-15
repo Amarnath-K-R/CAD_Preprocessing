@@ -1,0 +1,19 @@
+# Dependencies of the Streamlit demo only (app/app.py).
+# Streamlit Community Cloud reads this file because it sits next to app/app.py.
+# The repository's main requirements.txt (GPU build) is for the full benchmark.
+#
+# torch is needed only because src/config.py imports it to choose the device.
+# The CPU build is used here. It is much smaller than the default build.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+streamlit==1.65.0
+numpy==2.2.6
+pandas==2.3.3
+pillow==12.3.0
+opencv-python-headless==4.13.0.92
+scikit-image==0.25.2
+scikit-learn==1.7.2
+torch==2.5.1+cpu
+
+# Not included: brisque. It needs libsvm and the full opencv-python build.
+# The app does not show BRISQUE (see the comment in app/app.py).

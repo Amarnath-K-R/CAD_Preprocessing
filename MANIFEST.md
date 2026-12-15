@@ -1,6 +1,6 @@
 # Manifest
 
-Every file in this repository (102 files) and its purpose.
+Every file in this repository (111 files) and its purpose.
 
 ## (root)
 
@@ -17,8 +17,24 @@ Every file in this repository (102 files) and its purpose.
 
 | File | Purpose |
 |---|---|
+| `README.md` | Index of the documentation. |
+| `REPRODUCING.md` | Step by step guide to run the pipeline: inputs, outputs, options, run times. |
+| `CODE_REFERENCE.md` | Functions and settings in `src/`. |
+| `TABLES.md` | Column by column description of every released table and figure. |
+| `KNOWN_ISSUES.md` | Limitations of the code and of the published run. |
 | `metadata_schema.md` | Column schema for a user supplied metadata file, with a fake example. |
 | `METHODOLOGY.md` | Technical methodology, checked line by line against the code. |
+
+## app
+
+| File | Purpose |
+|---|---|
+| `app.py` | Streamlit demo of the 11 methods on a public image. Runs `src/` code. |
+| `requirements.txt` | Pinned packages for the demo only (CPU torch, headless OpenCV). |
+| `README.md` | What the demo shows, how to run it, how to deploy it. |
+| `IMAGE_CREDIT.md` | Source and licence of the demo image (placeholders). |
+
+`app/demo_image.jpg` is not yet in the repository. It is listed here once it is added.
 
 ## src
 

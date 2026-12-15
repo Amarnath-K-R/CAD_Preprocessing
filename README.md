@@ -33,10 +33,22 @@ tables/                   aggregated result tables of the published run (no pati
 figures/
   paper_figures/          final figures (plots only)
   training_curves/        per epoch training curves extracted from the training log
-docs/                     methodology and metadata schema
+docs/                     documentation (start with docs/README.md)
+app/                      Streamlit demo of the 11 preprocessing methods on a public image
 ```
 
 `MANIFEST.md` lists every file.
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [`docs/REPRODUCING.md`](docs/REPRODUCING.md) | step by step guide to run the full pipeline |
+| [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) | what each step does, with the parameter values in the code |
+| [`docs/CODE_REFERENCE.md`](docs/CODE_REFERENCE.md) | functions and settings in `src/` |
+| [`docs/TABLES.md`](docs/TABLES.md) | every released table and figure, column by column |
+| [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) | limitations of the code and of the published run |
+| [`docs/metadata_schema.md`](docs/metadata_schema.md) | metadata file format for your own images |
 
 ## Requirements
 
@@ -105,6 +117,14 @@ python scripts/phase4_explainability/03_consistency_scores.py
 ```
 
 Phases 2 to 4 need the outputs of Phase 1. Phase 4 needs the Phase 1 checkpoints.
+
+## Interactive demo
+
+A small web app shows the 11 preprocessing methods on one public fundus image. It runs the code in `src/` and shows the parameters, PSNR and SSIM against Raw, and Shannon entropy for each method. No data from the study cohort is shown.
+
+Link: [APP LINK TO BE ADDED]
+
+To run it locally, see `app/README.md`.
 
 ## What is not included, and why
 

@@ -166,3 +166,11 @@ Manuscript text was taken from the original submission (`main.tex`, June) and fr
 | Image types | DC disc centred, SC superior centred, OD optic disc, OS optic nerve area | The code reads OD as right eye and OS as left eye. |
 | Decision threshold | 0.5 (June); calibrated threshold 0.354 (round 1) | Fixed 0.5. No calibration code. |
 | Nested CV, seeds 43 to 45, BH q values, bootstrap IoU CIs (round 1) | Reported | No code for any of these in the working folder. Phase 3 reports uncorrected Spearman p values. |
+
+## 5. Update: demo app and documentation
+
+Added `app/` (Streamlit demo of the 11 methods on a public image; the image itself is not yet added) and five documents in `docs/` (`README.md`, `REPRODUCING.md`, `CODE_REFERENCE.md`, `TABLES.md`, `KNOWN_ISSUES.md`). `src/` and `scripts/` are unchanged.
+
+The scan in section 1 was repeated on all 111 files. Results are the same as in section 1: no patient identifiers, image file names, images, emails, user names, site names or real absolute paths. In the new files the patient identifier check found no match.
+
+Supplementary Table S1 (Nemenyi post hoc tests) was not added. Its p values cannot be reproduced from the released `tier3_combined.csv`, which does reproduce the released `tier3_posthoc.csv` exactly.
