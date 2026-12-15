@@ -157,4 +157,4 @@ Both scripts write next to themselves. They replace the released `all_dl_curves.
 
 ## 9. Interactive demo
 
-`app/` holds a Streamlit app that shows the 11 methods on one public image. See [`../app/README.md`](../app/README.md).
+`app/` holds a Streamlit app that shows the 11 methods on one public image. The live app is at https://aimscadpreprocessing.streamlit.app/. See [`../app/README.md`](../app/README.md).

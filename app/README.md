@@ -14,6 +14,12 @@ LAB Norm. needs target statistics. In the study they came from the cohort images
 
 `app/static_grid.png` is a static copy of the grid, for when the online app is asleep. It is made by `python app/make_static_grid.py`.
 
+## Live app
+
+https://aimscadpreprocessing.streamlit.app/
+
+The app sleeps when nobody has used it for a while. Choose the button on the page to wake it. The static grid `app/static_grid.png` shows the same images.
+
 ## Run locally
 
 From the repository root:

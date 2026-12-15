@@ -124,7 +124,7 @@ A small web app for reviewers runs the code in `src/` on one public fundus image
 
 A static grid of all 11 methods is in `app/static_grid.png`, for when the online app is asleep.
 
-Link: [APP LINK TO BE ADDED]
+Live app: https://aimscadpreprocessing.streamlit.app/
 
 To run it locally, see `app/README.md`.
 
