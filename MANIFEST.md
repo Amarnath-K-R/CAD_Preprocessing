@@ -7,7 +7,7 @@ Every file in this repository (118 files) and its purpose.
 | File | Purpose |
 |---|---|
 | `.gitignore` | Keeps data, images, checkpoints, features, results, logs and caches out of git. |
-| `LICENSE` | Placeholder; the licence is still to be chosen. |
+| `LICENSE` | MIT licence for the code. The demo image keeps its own licence (`app/IMAGE_CREDIT.md`). |
 | `MANIFEST.md` | This file: every file in the repository with its purpose. |
 | `README.md` | Overview, study design, folder map, how to run, data layout, what is not released. |
 | `RELEASE_CHECK.md` | Privacy scan results, exclusions, code changes and open issues for this release. |

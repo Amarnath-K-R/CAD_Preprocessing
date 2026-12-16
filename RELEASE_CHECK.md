@@ -143,7 +143,7 @@ With `OUTPUT_ROOT` unset, every path keeps its original layout relative to the r
 5. `aug_dl_summary.csv` averages over the three preprocessing methods. `augmentation_summary.csv` keeps them apart.
 6. `01_apply_preprocessing.py` saves patient image galleries named `patient_<id>_gallery.jpg`, and the Phase 4 scripts save overlays on patient images. These outputs go to `results/`, which `.gitignore` excludes. Users must not publish them.
 7. Paper figures 1, 4 and 5 are not in the source folder and are not included. The scripts for figures 2 and 3 are not included (see section 2).
-8. The licence is not chosen (`LICENSE` is a placeholder). The citation is a placeholder.
+8. The code licence is MIT (`LICENSE`). The citation is still a placeholder.
 9. `requirements.txt` lists `opencv-python`. The working environment also had `opencv-python-headless` of the same version.
 
 ### 4.3 Code compared with the manuscript (listed, not fixed)

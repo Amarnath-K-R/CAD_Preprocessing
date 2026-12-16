@@ -147,4 +147,8 @@ For the same reason this repository does not contain:
 
 ## Licence
 
-See [`LICENSE`](LICENSE).
+The code in this repository is released under the MIT licence. See [`LICENSE`](LICENSE).
+
+The demo image `app/demo_image.jpg` is not covered by the MIT licence. It keeps its own licence and credit, which are given in [`app/IMAGE_CREDIT.md`](app/IMAGE_CREDIT.md). It is a public domain image (CC0 1.0) by Mikael Häggström, from Wikimedia Commons.
+
+No RETFound weights are included in this repository. RETFound and its weights keep their own licence (CC BY-NC 4.0). No RETFound code was copied into this repository.
