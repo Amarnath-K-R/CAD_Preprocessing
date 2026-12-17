@@ -58,6 +58,32 @@ Each row correlates one image metric with AUROC across the 11 methods. The image
 
 The 4 sample images are the first 2 CAD and the first 2 Normal test images of fold 0. IoU uses saliency maps binarised at 0.80 after min-max scaling. `pearson` is the Pearson correlation of the two maps.
 
+## Revision: `tables/revision/`
+
+Aggregated outputs of the revision analyses (`scripts/revision/`, see [`../scripts/revision/README.md`](../scripts/revision/README.md)). No file holds a patient identifier, an image file name or a per patient or per image value. Patient level metrics use the mean predicted CAD probability of each patient's images.
+
+| File | Rows | One row per | Columns |
+|---|---|---|---|
+| `convergence/convergence_summary_phase1.csv` | 44 | method and model (and one pooled row per method over the 3 models) | `n_runs`, mean and SD of `best_epoch`, `epochs_run`, `run_time_s` (seconds) and `mean_epoch_s_after_first`; `n_best_epoch` (runs with a valid best epoch) |
+| `convergence/convergence_summary_phase2.csv` | 120 | method, augmentation and model (and pooled rows) | `n_runs`, mean and SD of `best_epoch`, `epochs_run_rule` (best epoch + 7, at most 50) and `run_time_s`; `n_training_time`, `n_with_epoch_log` |
+| `thresholds/thresholds_summary.csv` | 990 | source, method, augmentation, model, level, rule | mean and SD over the 5 folds of `sensitivity`, `specificity`, `ppv`, `npv`, `f1` and `threshold`; `n_folds`, `n_folds_ppv_undefined`; `*_pooled` from the summed confusion matrix |
+| `thresholds/thresholds_per_fold.csv` | 4,950 | the same, per fold | `threshold`, validation sensitivity and specificity at that threshold, test confusion counts (`test_tp`, `test_fp`, `test_fn`, `test_tn`) and test metrics |
+| `thresholds/thresholds_key_pipelines.csv` | 66 | key pipeline, level, rule | mean (SD) over folds as text, and pooled sensitivity and specificity |
+| `decision_curves/decision_curves.csv` | 990 | pipeline, level, threshold (0.01 to 0.99) | `net_benefit`, `treat_all`, `treat_none`, `n`, `prevalence` (5 folds pooled) |
+| `decision_curves/decision_curves_summary.csv` | 10 | pipeline and level | thresholds where the model beats both references, largest gain, net benefit at 0.1, 0.2 and 0.3 |
+| `retfound/retfound_auroc_per_fold.csv` | 15 | method and fold | best validation AUROC, best epoch, epochs run, test set size, image level and patient level metrics at 0.5 |
+| `retfound/retfound_auroc_summary.csv` | 3 | method | mean and SD over folds of image and patient level AUROC and AUPRC; the largest difference from an earlier identical run (0.0) |
+| `t10_sensitivity/t10_summary.csv` | 22 | setting and model | `n_folds`, mean and SD of AUROC and patient AUROC, sensitivity, specificity, best epoch, epochs run; `published_phase1_auroc` for the reference settings |
+| `t10_sensitivity/t10_paired.csv` | 16 | variant and model | reference setting, `n_folds`, mean paired AUROC difference (variant minus reference) with bootstrap 95% CI, folds where the variant is better |
+| `augmentation_paired/augmentation_paired_cells.csv` | 90 | method, model, augmentation | Phase 1 and Phase 2 mean AUROC, mean fold difference with bootstrap 95% CI, folds better, exact Wilcoxon p and Benjamini-Hochberg p over the 90 tests |
+| `augmentation_paired/augmentation_paired_pooled_by_aug.csv` | 10 | augmentation | the same, pooled over the 9 cells (45 pairs that share folds; secondary) |
+| `variance/variance_anova.csv` | 33 | analysis and term | `df`, `SS`, `F`, `p`, `partial_eta_sq`, `eta_sq` (the variance share of the term) |
+| `saliency_phase4/fig4_bar_data.csv` | 6 | model and pair group | mean IoU and mean Pearson r with bootstrap 95% CIs over the 20 images (80% of max rule) |
+| `saliency_phase4/pairs_55_means.csv` | 165 | model and method pair | `pair_group` (outlier = Frangi or homomorphic in the pair), mean `iou` and `pearson` over the 20 images |
+| `saliency_phase4/summary.csv` | 30 | rule, model, comparison | mean IoU with bootstrap 95% CI for between methods, between seeds, different images and random masks (exact and 1,000 Monte Carlo draws); rule `max80` (80% of the map maximum, used in the paper) and `top20` (for comparison). `manuscript_between_method` holds the values of the first submission, for reference |
+
+Levels: `patient` and `image`. Rules: `fixed05` (0.5), `sens70` (highest threshold with validation sensitivity of at least 0.70), `youden` (highest validation Youden index). Sources: `phase1_dl`, `phase2_dl`, `phase1_ml_refit_train_only` (classical models refitted on training patients only) and `retfound_rerun`.
+
 ## Figures
 
 | Folder | Content |

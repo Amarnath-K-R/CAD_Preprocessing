@@ -7,6 +7,8 @@ import torch
 import torch.nn as nn
 from sklearn.metrics import roc_auc_score
 
+from src.augmentation_config import AUGMENTATION_PARAMS
+
 logger = logging.getLogger(__name__)
 
 
@@ -14,13 +16,13 @@ logger = logging.getLogger(__name__)
 # Mixup / CutMix helpers (used in Phase 2)
 # ---------------------------------------------------------------------------
 
-def _mixup(x: torch.Tensor, y: torch.Tensor, alpha: float = 0.4):
+def _mixup(x: torch.Tensor, y: torch.Tensor, alpha: float = AUGMENTATION_PARAMS["mixup"]["alpha"]):
     lam = float(np.random.beta(alpha, alpha))
     idx = torch.randperm(x.size(0), device=x.device)
     return lam * x + (1 - lam) * x[idx], y, y[idx], lam
 
 
-def _cutmix(x: torch.Tensor, y: torch.Tensor, alpha: float = 1.0):
+def _cutmix(x: torch.Tensor, y: torch.Tensor, alpha: float = AUGMENTATION_PARAMS["cutmix"]["alpha"]):
     lam = float(np.random.beta(alpha, alpha))
     n, c, h, w = x.shape
     idx = torch.randperm(n, device=x.device)

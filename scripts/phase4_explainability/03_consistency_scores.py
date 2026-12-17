@@ -54,7 +54,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 CNN_MODELS  = ["resnet50", "vgg16", "efficientnet_b3"]
-BINARIZE_THRESHOLD = 0.80   # top-20% activation threshold
+BINARIZE_THRESHOLD = 0.80   # maps are scaled to max 1: pixels >= 80% of the map maximum (not the top 20% of values)
 
 
 # ---------------------------------------------------------------------------

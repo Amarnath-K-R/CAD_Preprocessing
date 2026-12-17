@@ -4,20 +4,22 @@ These points describe how the released code behaves and how the published run wa
 
 ## 1. LAB normalisation uses statistics from the full dataset
 
-`01_apply_preprocessing.py` computes one LAB mean and SD per channel from all images and saves them to `lab_norm_stats.npz`. Every image is then normalised to these targets, including the images of the test folds. The repository has no per fold version. If you need a strict split, compute the targets from the training images of each fold and pass them to `get_lab_norm_fn(target_mean, target_std)`.
+`01_apply_preprocessing.py` computes one LAB mean and SD per channel from all images and saves them to `lab_norm_stats.npz`. Every image is then normalised to these targets, including the images of the test folds. The original Phase 1 run used these global targets.
+
+The revision adds a per fold version: `scripts/revision/lab_norm_perfold/lab_norm_perfold.py` computes the targets from the training patients of each fold only, and `train_dl_perfold.py` and `train_ml_perfold.py` train on these images. The revised paper reports LAB Norm. with the per fold targets.
 
 `get_preprocessing_fn("lab_norm")` is only a placeholder. It returns the resized image unchanged and logs a warning. Always use `get_lab_norm_fn()` for LAB normalisation.
 
 ## 2. Two augmentations ran with library defaults
 
-With albumentations 2.0.8 (the version in `requirements.txt`), two transforms ignore the arguments written in `src/augmentations.py`. The library prints a warning and uses its defaults:
+With albumentations 2.0.8 (the version in `requirements.txt`), two transforms of the published code ignored the arguments written in `src/augmentations.py`. The library printed a warning and used its defaults:
 
 | Augmentation | Coded arguments (ignored) | What ran |
 |---|---|---|
 | `gaussian_noise` (`GaussNoise`) | `var_limit=(10, 50)` | default `std_range=(0.2, 0.44)` |
 | `cutout` (`CoarseDropout`) | `max_holes=8`, `max_height=32`, `max_width=32`, `min_holes`, `fill_value` | default: 1 to 2 holes, each 10% to 20% of the image side, filled with 0 |
 
-The published Phase 2 results for these two augmentations therefore reflect the defaults. To use the intended settings, rewrite the two transforms with the argument names of albumentations 2.x.
+The published Phase 2 results for these two augmentations therefore reflect the defaults. Since v1.1 every augmentation setting is in `src/augmentation_config.py`, written with the argument names of albumentations 2.x and set to the values that actually ran. For the same seed the output is pixel identical to the published code. The Gaussian noise SD is 0.2 to 0.44 of 255 (51 to 112 grey levels before clipping), which is about 10 to 20 times stronger than the coded `var_limit` intended.
 
 ## 3. EfficientNet-B3 in Phase 1: half precision predictions
 
@@ -30,11 +32,11 @@ In the published Phase 1 run, validation and test predictions were computed in h
 
 ## 4. Metrics are per image
 
-All classification metrics are computed per image on the test fold. There is no patient level aggregation. Each patient has about 7 images, so the images of a patient are not independent. The folds are still split by patient, so no patient is in both training and test data.
+The Phase 1 and Phase 2 scripts compute classification metrics per image on the test fold. The revision scripts (`scripts/revision/`) also report patient level metrics, from the mean predicted CAD probability of each patient's images. Each patient has about 7 images, so the images of a patient are not independent. The folds are still split by patient, so no patient is in both training and test data.
 
 ## 5. Fixed decision threshold
 
-Sensitivity, specificity, F1 and balanced accuracy use a fixed threshold of 0.5 on the predicted CAD probability. There is no threshold calibration in the code.
+In the Phase 1 and Phase 2 scripts, sensitivity, specificity, F1 and balanced accuracy use a fixed threshold of 0.5 on the predicted CAD probability. The revision adds thresholds chosen on the validation patients of each fold (sensitivity 0.70 rule and Youden index) and decision curves: `scripts/revision/thresholds/thresholds.py`, results in `tables/revision/thresholds/` and `tables/revision/decision_curves/`. The models are not calibrated.
 
 ## 6. Classical models use fixed settings
 
@@ -42,7 +44,9 @@ SVM, Random Forest and XGBoost use the same fixed hyperparameters for all 11 met
 
 ## 7. Saliency uses four images
 
-Phase 4 compares saliency maps on 4 test images of fold 0 (`--n-samples`, default 4): the first 2 CAD and the first 2 Normal images. IoU binarises each min-max scaled map at the fixed value 0.80.
+Phase 4 compares saliency maps on 4 test images of fold 0 (`--n-samples`, default 4): the first 2 CAD and the first 2 Normal images. IoU binarises each min-max scaled map at the fixed value 0.80, which is 80% of the map maximum. Version 1.0 had a code comment that called this "top 20%". That was wrong, and v1.1 corrects the comment; the code is unchanged.
+
+The revision repeats the analysis on 20 fold 0 test images (10 CAD, 10 Normal, stratified by image type) with null baselines: `scripts/revision/saliency/`, results in `tables/revision/saliency_phase4/`.
 
 ## 8. Image type codes
 

@@ -1,0 +1,102 @@
+{
+  "script": "scripts/revision/retfound/finetune_retfound.py",
+  "smoke_test": false,
+  "methods": [
+    "raw",
+    "clahe",
+    "ben_graham"
+  ],
+  "folds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "settings": {
+    "model": "vit_large_patch16_224",
+    "input_size": 224,
+    "num_classes": 2,
+    "global_pool": "avg",
+    "drop_path": 0.2,
+    "head_init_std": 2e-05,
+    "effective_batch": 32,
+    "micro_batch": 16,
+    "eval_batch": 64,
+    "blr": 0.005,
+    "layer_decay": 0.65,
+    "weight_decay": 0.05,
+    "min_lr": 1e-06,
+    "warmup_epochs": 10,
+    "epochs": 50,
+    "patience": 7,
+    "grad_clip": 1.0,
+    "num_workers": 4,
+    "train_dtype": "bfloat16",
+    "eval_dtype": "float32",
+    "grad_checkpointing": true,
+    "threshold": 0.5,
+    "min_epochs": 10
+  },
+  "peak_lr": 0.000625,
+  "accumulation_steps": 2,
+  "split": {
+    "function": "src.data_loader.get_patient_splits",
+    "seed": 42,
+    "n_images": 8020,
+    "n_patients": 1168,
+    "folds": [
+      {
+        "fold": 0,
+        "train_patients": 793,
+        "val_patients": 141,
+        "test_patients": 234
+      },
+      {
+        "fold": 1,
+        "train_patients": 793,
+        "val_patients": 141,
+        "test_patients": 234
+      },
+      {
+        "fold": 2,
+        "train_patients": 794,
+        "val_patients": 141,
+        "test_patients": 233
+      },
+      {
+        "fold": 3,
+        "train_patients": 794,
+        "val_patients": 141,
+        "test_patients": 233
+      },
+      {
+        "fold": 4,
+        "train_patients": 793,
+        "val_patients": 141,
+        "test_patients": 234
+      }
+    ]
+  },
+  "weights": {
+    "file": "RETFound_mae_natureCFP.pth",
+    "size_bytes": 3952489221,
+    "sha256": "e1e4f66a1b792eeb6e2efaf158f33be35c8255f36b3d17ed67cd5129da246485",
+    "source": "https://github.com/rmaphoh/RETFound_MAE",
+    "licence": "CC BY-NC 4.0 (RETFound; not covered by this repository's MIT licence)"
+  },
+  "environment": {
+    "python": "3.10.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "torch": "2.5.1+cu124",
+    "cuda": "12.4",
+    "cudnn": 90100,
+    "timm": "1.0.26",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.7.2",
+    "gpu": "NVIDIA RTX 4000 Ada Generation",
+    "gpu_memory_gb": 19.99
+  },
+  "note": "Settings of the published revision run (15 runs: Raw, CLAHE, Ben Graham x 5 folds). Weights not included."
+}

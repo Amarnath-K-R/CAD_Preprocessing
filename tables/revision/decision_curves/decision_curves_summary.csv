@@ -1,0 +1,11 @@
+pipeline,level,n,prevalence,thresholds_nb_above_both,max_gain_over_best_default,at_threshold,nb_t0.1,treat_all_t0.1,nb_t0.2,treat_all_t0.2,nb_t0.3,treat_all_t0.3
+P1 Raw+EfficientNet-B3,image,8020,0.207,0.19 to 0.31 (13 of 99 points),0.0248,0.21,0.0525,0.1191,0.0272,0.009,0.0046,-0.1325
+P1 Raw+EfficientNet-B3,patient,1168,0.202,0.15 to 0.38 (24 of 99 points),0.0398,0.2,0.0938,0.1134,0.0424,0.0026,0.0149,-0.1399
+P1 Raw+ResNet50,image,8020,0.207,0.20 to 0.21 (2 of 99 points),0.0023,0.2,0.1005,0.1191,0.0113,0.009,-0.0823,-0.1325
+P1 Raw+ResNet50,patient,1168,0.202,0.17 to 0.20 (4 of 99 points),0.0034,0.2,0.1039,0.1134,0.006,0.0026,-0.0963,-0.1399
+P1 Raw+ViT-B16,image,8020,0.207,0.03 to 0.97 (6 of 99 points),0.0032,0.2,0.1172,0.1191,0.0123,0.009,-0.1047,-0.1325
+P1 Raw+ViT-B16,patient,1168,0.202,0.04 to 0.20 (10 of 99 points),0.0024,0.2,0.1143,0.1134,0.0049,0.0026,-0.1147,-0.1399
+P2 CutMix+Raw+ResNet50,image,8020,0.207,0.02 to 0.25 (24 of 99 points),0.0345,0.21,0.1225,0.1191,0.041,0.009,-0.0213,-0.1325
+P2 CutMix+Raw+ResNet50,patient,1168,0.202,0.06 to 0.24 (19 of 99 points),0.0276,0.2,0.1149,0.1134,0.0302,0.0026,-0.0331,-0.1399
+RETFound Raw (rerun),image,8020,0.207,0.12 to 0.32 (21 of 99 points),0.0499,0.21,0.1125,0.1191,0.0553,0.009,0.0091,-0.1325
+RETFound Raw (rerun),patient,1168,0.202,0.06 to 0.32 (27 of 99 points),0.0554,0.2,0.1262,0.1134,0.058,0.0026,0.0081,-0.1399

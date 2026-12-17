@@ -174,3 +174,38 @@ Added `app/` (Streamlit demo of the 11 methods on a public image; the image itse
 The scan in section 1 was repeated on all 111 files. Results are the same as in section 1: no patient identifiers, image file names, images, emails, user names, site names or real absolute paths. In the new files the patient identifier check found no match.
 
 Supplementary Table S1 (Nemenyi post hoc tests) was not added. Its p values cannot be reproduced from the released `tier3_combined.csv`, which does reproduce the released `tier3_posthoc.csv` exactly.
+
+## 6. Update v1.1-revision: revision code, tables and demo pages
+
+Added: `src/augmentation_config.py`, `scripts/revision/` (16 files), `scripts/demo_public_image.py`, `tables/revision/` (19 CSV files; the two convergence tables moved here from `app/tables/`). Changed: `src/augmentations.py`, `src/models/trainer.py`, the comment on the saliency threshold in `scripts/phase4_explainability/03_consistency_scores.py`, the app (new Augmentation and Results pages, data notice and image credit on every page) and the documents.
+
+### 6.1 Checks that the released code gives the same output
+
+| Item | Check | Result |
+|---|---|---|
+| `src/preprocessing.py`, `src/config.py` | compared with the code that made the saved images; every method rerun on saved inputs | identical code (config differs in paths only); outputs pixel identical for all 11 methods |
+| `src/augmentations.py` with `src/augmentation_config.py` | old and new pipelines, 100 seeds, 2 inputs, 8 strategies | 200 of 200 draws identical for every strategy; Mixup alpha 0.4 and CutMix alpha 1.0 unchanged |
+| `scripts/revision/thresholds/thresholds.py` | rerun on the 825 prediction files of the revision | per fold, summary and decision curve tables byte identical |
+| `augmentation_paired.py`, `variance_decomposition.py` | rerun from the released `tables/` | byte identical |
+| `saliency_phase4.py` (parts 1 to 4), `saliency_maps_and_baselines.py` (cached maps) | rerun | byte identical |
+| `t10_sensitivity/make_plans.py` | plans compared with the plans that ran | 110 of 110 and 66 of 66 rows identical |
+| `t10_sensitivity/t10_analysis.py` | rerun on the T10 metrics (110 runs) | summary, paired and report byte identical |
+| `retfound/finetune_retfound.py`, `lab_norm_perfold/*.py`, `saliency_phase4.py` part 5 | need the GPU, the images and the checkpoints | syntax checked only |
+
+Not released: the scripts that re-scored the Phase 1 and Phase 2 checkpoints and refitted the classical models to save prediction files. They read local checkpoints and write per image predictions. `scripts/revision/README.md` describes the prediction file format they produced.
+
+### 6.2 Privacy scan of the 48 files added, changed or moved
+
+| Check | Result |
+|---|---|
+| Image files (other than `app/demo_image.jpg`), checkpoints, arrays, logs | 0 files |
+| Patient ID or image file name in a file path | 0 |
+| Image file name patterns (`DC`/`SC`/`OD`/`OS` + digits, `[000nnn].jpg`), `patient` + digits | 0 hits |
+| Absolute paths, user name, email addresses, site or person names | 0 hits (one match is the pattern `/Users/` named in section 1 of this file) |
+| Patient IDs as whole integer tokens in text and code | 10 hits, all numbers with another meaning: GPU model 4000 (2), seed 43 (7), seconds per hour 3600 (1). This file also repeats the false positives of section 1 |
+| Patient IDs in table cells | hits only in count columns (`test_tp`, `test_fp`, `test_fn`, `test_tn`, `n_pairs`); no table has an identifier column |
+| Exact image file names (12 cohort images have numeric names) | hits only on parameter values (epochs 50, ViT grid 14, var_limit 50, section number) and count columns |
+| Image extensions and checkpoint names in text | the demo image path, and checkpoint file name patterns built at run time; no real file name |
+| Saliency tables | aggregates over image numbers 0 to 19 only; no image number, file name or patient ID |
+
+The patient ID and image name lists were read from the local data folder during the scan and were not stored or printed.

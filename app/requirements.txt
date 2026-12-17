@@ -18,6 +18,10 @@ scipy==1.15.3
 requests==2.33.1
 torch==2.5.1+cpu
 
+# Augmentation page: the same albumentations version as the study (src/augmentations.py).
+albumentations==2.0.8
+albucore==0.0.24
+
 # BRISQUE (used by src/utils/metrics.py). libsvm-official has no prebuilt
 # wheels and is compiled at install time, which needs a C compiler
 # (see app/packages.txt).

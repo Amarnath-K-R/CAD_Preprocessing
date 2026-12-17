@@ -8,6 +8,7 @@
 | [`TABLES.md`](TABLES.md) | understand every released table and figure, column by column |
 | [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) | know the limitations of the code and of the published run before reusing either |
 | [`metadata_schema.md`](metadata_schema.md) | describe your own images with a metadata file instead of the folder layout |
-| [`../app/README.md`](../app/README.md) | run the interactive preprocessing demo (live at https://aimscadpreprocessing.streamlit.app/) |
+| [`../scripts/revision/README.md`](../scripts/revision/README.md) | run the revision analyses: per fold LAB Norm., RETFound, thresholds and decision curves, T10 sensitivity, saliency, paired augmentation, variance shares |
+| [`../app/README.md`](../app/README.md) | run the interactive demo of preprocessing, augmentation and the revision results (live at https://aimscadpreprocessing.streamlit.app/) |
 | [`../MANIFEST.md`](../MANIFEST.md) | see every file in the repository and its purpose |
 | [`../RELEASE_CHECK.md`](../RELEASE_CHECK.md) | see the privacy scan and the checks made before release |
